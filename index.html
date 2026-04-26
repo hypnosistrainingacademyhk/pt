@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>感知偏好評估 - 香港催眠訓練學院</title>
+    <style>
+        :root {
+            --primary-blue: #1d3557;
+            --accent-gold: #c5a059;
+            --light-blue: #f8fbff;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body { 
+            margin: 0; padding: 0;
+            font-family: 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+            background: linear-gradient(180deg, #ffffff 0%, #e3f2fd 100%);
+            background-attachment: fixed;
+            color: #333;
+        }
+
+        .brand-header { padding: 30px 20px 10px; text-align: center; background: white; }
+        .brand-name { font-size: 1.6em; color: var(--primary-blue); font-weight: bold; letter-spacing: 2px; margin-bottom: 5px; }
+        .test-title { font-size: 1.1em; color: var(--accent-gold); font-weight: 500; border-top: 1px solid #eee; display: inline-block; padding-top: 5px; margin-top: 5px; }
+
+        .progress-fixed {
+            position: sticky; top: 0; background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px); padding: 12px 20px; z-index: 1000;
+            border-bottom: 1px solid #eef2f6; display: flex; align-items: center; justify-content: space-between;
+        }
+        .bar-outer { flex: 1; height: 6px; background: #eee; margin-left: 15px; border-radius: 10px; overflow: hidden; }
+        .bar-inner { height: 100%; background: var(--primary-blue); width: 0%; transition: 0.3s; }
+
+        .main-content { padding: 15px; max-width: 600px; margin: 0 auto; }
+
+        .q-box { background: white; margin-bottom: 12px; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); border: 1px solid #f0f0f0; }
+        .q-num { color: #aaa; font-weight: bold; font-size: 0.8em; margin-bottom: 5px; display: block; }
+        .q-txt { font-size: 1.1em; font-weight: bold; color: #111; margin-bottom: 15px; line-height: 1.4; }
+
+        .opt-wrap { display: flex; flex-direction: column; gap: 8px; }
+        .opt-btn { padding: 14px 15px; background: #fafafa; border: 1px solid #eee; border-radius: 12px; cursor: pointer; transition: 0.2s; font-size: 0.95em; display: flex; align-items: center; }
+        .opt-btn.active { border-color: var(--primary-blue); background: var(--light-blue); color: var(--primary-blue); font-weight: bold; }
+        .opt-tag { margin-right: 12px; color: var(--accent-gold); font-weight: bold; }
+
+        .submit-section { padding: 30px 0; text-align: center; }
+        .go-btn { background: var(--primary-blue); color: white; padding: 18px 0; border: 3px solid var(--accent-gold); border-radius: 50px; font-size: 1.2em; font-weight: bold; width: 100%; max-width: 320px; cursor: pointer; }
+        .go-btn:disabled { background: #ccc; border-color: #bbb; opacity: 0.5; }
+
+        /* 結果顯示區域 */
+        #finish-msg { display: none; padding: 40px 20px; text-align: center; }
+        .result-card { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: left; margin-top: 20px; }
+        .stat-row { margin: 15px 0; }
+        .stat-label { font-weight: bold; margin-bottom: 5px; display: block; }
+        .stat-bar-bg { height: 10px; background: #eee; border-radius: 5px; overflow: hidden; }
+        .stat-bar-fill { height: 100%; background: var(--accent-gold); transition: 1s; width: 0%; }
+    </style>
+</head>
+<body>
+
+<header class="brand-header">
+    <div class="brand-name">香港催眠訓練學院</div>
+    <div class="test-title">感知偏好評估測驗</div>
+</header>
+
+<div class="progress-fixed">
+    <div style="font-weight: bold; font-size: 13px;">已完成 <span id="done-count">0</span>/30</div>
+    <div class="bar-outer"><div class="bar-inner" id="bar-fill"></div></div>
+</div>
+
+<div class="main-content">
+    <form id="spa-form">
+        <div id="questions-render"></div>
+        <div class="submit-section">
+            <button type="button" id="submit-action" class="go-btn" onclick="generateReport()" disabled>即時生成我的感知藍圖</button>
+        </div>
+    </form>
+
+    <div id="finish-msg">
+        <h2 style="color: var(--primary-blue); margin-bottom: 5px;">您的感知能量藍圖</h2>
+        <p style="color: #666;">根據您的直覺回答，以下是您的感官偏好分佈：</p>
+        
+        <div class="result-card">
+            <div class="stat-row">
+                <span class="stat-label">視覺型 (Visual) - <span id="v-val">0</span>%</span>
+                <div class="stat-bar-bg"><div class="stat-bar-fill" id="v-bar"></div></div>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">聽覺型 (Auditory) - <span id="a-val">0</span>%</span>
+                <div class="stat-bar-bg"><div class="stat-bar-fill" id="a-bar"></div></div>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">感覺型 (Kinesthetic) - <span id="k-val">0</span>%</span>
+                <div class="stat-bar-bg"><div class="stat-bar-fill" id="k-bar"></div></div>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">內覺/嗅味覺 (Digital/OG) - <span id="o-val">0</span>%</span>
+                <div class="stat-bar-bg"><div class="stat-bar-fill" id="o-bar"></div></div>
+            </div>
+            
+            <div id="analysis-text" style="margin-top: 25px; line-height: 1.6; color: #444; border-top: 1px solid #eee; padding-top: 20px;">
+                </div>
+        </div>
+        
+        <button onclick="location.reload()" style="margin-top: 30px; background: none; border: 1px solid #ccc; padding: 10px 20px; border-radius: 5px; cursor: pointer;">重新測試</button>
+    </div>
+</div>
+
+<script>
+    // 此處保留之前的 30 題數據 (為了節省空間，這裡簡寫，請確保使用你完整的 30 題數組)
+    const quizData = [
+        {q: "規劃旅行時，您最先想到：", a: ["目的地壯麗的風景", "聽朋友講述當地的趣聞", "在那裡放鬆身心的舒適感", "當地美食的香氣"], c: ['A','B','C','D']},
+        {q: "購買新衣時，您最看重：", a: ["剪裁設計與顏色搭配", "品牌名聲與店員推薦", "布料的觸感與彈性", "新衣服洗滌後的清香"], c: ['A','B','C','D']},
+        // ... (中間請補回之前的 3-29 題) ...
+        {q: "最好的溝通是：", a: ["眼神交流達成共識", "語氣溫柔且有條理", "感受到彼此支持", "一起品茶的香氣"], c: ['A','B','C','D']}
+    ];
+
+    const display = document.getElementById('questions-render');
+    quizData.forEach((q, i) => {
+        display.innerHTML += `
+            <div class="q-box" id="step${i}">
+                <span class="q-num">NO. ${i+1}</span>
+                <div class="q-txt">${q.q}</div>
+                <div class="opt-wrap">
+                    ${q.a.map((opt, idx) => `
+                        <div class="opt-btn" onclick="choose(${i}, '${q.c[idx]}', this)">
+                            <span class="opt-tag">${q.c[idx]}</span> ${opt}
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    });
+
+    let record = {};
+    function choose(idx, val, el) {
+        const group = el.parentElement.querySelectorAll('.opt-btn');
+        group.forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+        record[idx] = val;
+        const totalDone = Object.keys(record).length;
+        document.getElementById('done-count').innerText = totalDone;
+        document.getElementById('bar-fill').style.width = (totalDone/30*100) + "%";
+        if(totalDone === 30) document.getElementById('submit-action').disabled = false;
+        
+        const next = document.getElementById('step' + (idx + 1));
+        if(next) {
+            const pos = next.getBoundingClientRect().top + window.pageYOffset - 80;
+            window.scrollTo({ top: pos, behavior: 'smooth' });
+        }
+    }
+
+    function generateReport() {
+        // 隱藏題目
+        document.getElementById('spa-form').style.display = 'none';
+        document.querySelector('.brand-header').style.display = 'none';
+        document.querySelector('.progress-fixed').style.display = 'none';
+        
+        // 1. 統計分數
+        let scores = { A: 0, B: 0, C: 0, D: 0 };
+        Object.values(record).forEach(v => scores[v]++);
+        
+        // 2. 計算百分比
+        const vPer = Math.round((scores.A / 30) * 100);
+        const aPer = Math.round((scores.B / 30) * 100);
+        const kPer = Math.round((scores.C / 30) * 100);
+        const oPer = Math.round((scores.D / 30) * 100);
+        
+        // 3. 更新圖表
+        document.getElementById('v-val').innerText = vPer;
+        document.getElementById('v-bar').style.width = vPer + "%";
+        document.getElementById('a-val').innerText = aPer;
+        document.getElementById('a-bar').style.width = aPer + "%";
+        document.getElementById('k-val').innerText = kPer;
+        document.getElementById('k-bar').style.width = kPer + "%";
+        document.getElementById('o-val').innerText = oPer;
+        document.getElementById('o-bar').style.width = oPer + "%";
+        
+        // 4. 生成分析文字
+        let mainType = "";
+        let maxScore = Math.max(vPer, aPer, kPer, oPer);
+        if (maxScore === vPer) mainType = "<b>視覺型 (Visual)</b>：您習慣透過影像來思考。在催眠或溝通中，鮮豔的色彩與清晰的畫面感最能觸動您的潛意識。建議多利用想像力引導來強化學習效果。";
+        else if (maxScore === aPer) mainType = "<b>聽覺型 (Auditory)</b>：您對聲音、節奏與語氣極其敏銳。文字的節奏感對您非常有說服力，在學習時，聽課或自我對話會比閱讀純文字更有效果。";
+        else if (maxScore === kPer) mainType = "<b>感覺型 (Kinesthetic)</b>：您透過身體感受、觸覺與情感與世界連結。您的學習需要「體驗」，動作與情緒的連結是您打開潛意識大門的關鍵。";
+        else mainType = "<b>內覺/嗅味覺型 (Digital/OG)</b>：您注重邏輯、細節與內在氣息的共鳴。您傾向於系統化的思考，對於細微的環境變化（如氣味、氛圍）有著獨特的直覺。";
+        
+        document.getElementById('analysis-text').innerHTML = "<b>核心解析：</b><br>" + mainType + "<br><br>這份藍圖能幫助您在日常溝通或自我催眠時，選擇最適合自己的感官切入點，事半功倍。";
+
+        // 顯示結果
+        document.getElementById('finish-msg').style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
+</body>
+</html>
